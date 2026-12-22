@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Instala o enlaza dependencias Node/pnpm en el worktree antes de entrar a srt.
+set -euo pipefail
+WORKTREE_DIR="$1"
+PROJECT_DIR="${2:-}"
+
+if [[ -d "${WORKTREE_DIR}/node_modules" ]]; then
+  exit 0
+fi
+
+# Si la copia principal ya tiene node_modules y el lockfile no cambió, enlazar o copiar rápido
+if [[ -n "$PROJECT_DIR" && -d "${PROJECT_DIR}/node_modules" ]]; then
+  ln -s "${PROJECT_DIR}/node_modules" "${WORKTREE_DIR}/node_modules"
+  exit 0
+fi
+
+cd "$WORKTREE_DIR"
+pnpm install --frozen-lockfile >&2

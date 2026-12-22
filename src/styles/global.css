@@ -1,0 +1,174 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/plus-jakarta-sans';
+
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+/* Sistema de tokens Foldyo (ver DESIGN.md). Neutros puros + acento violeta-iris conectado al isotipo. */
+:root {
+    --surface-base: #f7f7f9;
+    --surface-elevated: #ffffff;
+    --surface-subtle: #efeff3;
+    --surface-hover: #e7e7ee;
+    --border-subtle: #e1e1e8;
+    --border-strong: #c8c8d4;
+    --ink-primary: #0e0e12;
+    --ink-secondary: #4e4e5c;
+    --ink-muted: #6c6c7a;
+    --accent-soft: #f2edff;
+    --accent-text: #6d28d9;
+    --hero-glow: rgba(124, 58, 237, 0.09);
+    color-scheme: light dark;
+    caret-color: #7c3aed;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme='light']) {
+        --surface-base: #09090c;
+        --surface-elevated: #111116;
+        --surface-subtle: #16161d;
+        --surface-hover: #1e1e27;
+        --border-subtle: rgba(255, 255, 255, 0.09);
+        --border-strong: rgba(255, 255, 255, 0.18);
+        --ink-primary: #f4f4f6;
+        --ink-secondary: #a1a1af;
+        --ink-muted: #7c7c8c;
+        --accent-soft: rgba(139, 92, 246, 0.16);
+        --accent-text: #c4b5fd;
+        --hero-glow: rgba(139, 92, 246, 0.14);
+    }
+}
+
+:root[data-theme='light'] {
+    color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+    --surface-base: #09090c;
+    --surface-elevated: #111116;
+    --surface-subtle: #16161d;
+    --surface-hover: #1e1e27;
+    --border-subtle: rgba(255, 255, 255, 0.09);
+    --border-strong: rgba(255, 255, 255, 0.18);
+    --ink-primary: #f4f4f6;
+    --ink-secondary: #a1a1af;
+    --ink-muted: #7c7c8c;
+    --accent-soft: rgba(139, 92, 246, 0.16);
+    --accent-text: #c4b5fd;
+    --hero-glow: rgba(139, 92, 246, 0.14);
+    color-scheme: dark;
+}
+
+@theme inline {
+    --color-brand-50: #f5f3ff;
+    --color-brand-100: #ede9fe;
+    --color-brand-500: #8b5cf6;
+    --color-brand-600: #7c3aed;
+    --color-brand-700: #6d28d9;
+    --color-surface: var(--surface-base);
+    --color-elevated: var(--surface-elevated);
+    --color-subtle: var(--surface-subtle);
+    --color-hover: var(--surface-hover);
+    --color-line: var(--border-subtle);
+    --color-line-strong: var(--border-strong);
+    --color-ink: var(--ink-primary);
+    --color-ink-2: var(--ink-secondary);
+    --color-ink-3: var(--ink-muted);
+    --color-accent-soft: var(--accent-soft);
+    --color-accent-text: var(--accent-text);
+    --font-sans: 'Plus Jakarta Sans Variable', 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+body {
+    background-color: var(--surface-base);
+    background-image: radial-gradient(ellipse 80% 380px at 50% -110px, var(--hero-glow), transparent 72%);
+    background-repeat: no-repeat;
+    color: var(--ink-primary);
+    @apply antialiased;
+}
+
+h1,
+h2 {
+    text-wrap: balance;
+}
+
+::selection {
+    background-color: color-mix(in srgb, var(--color-brand-500) 24%, transparent);
+    color: var(--ink-primary);
+}
+
+:focus-visible {
+    outline: 2px solid var(--color-brand-500);
+    outline-offset: 2px;
+}
+
+/* Alternancia de iconos del selector de tema sin parpadeo */
+[data-theme-icon='sun'] {
+    display: none;
+}
+:root[data-theme='dark'] [data-theme-icon='sun'] {
+    display: block;
+}
+:root[data-theme='dark'] [data-theme-icon='moon'] {
+    display: none;
+}
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme='light']) [data-theme-icon='sun'] {
+        display: block;
+    }
+    :root:not([data-theme='light']) [data-theme-icon='moon'] {
+        display: none;
+    }
+}
+
+.btn-primary {
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+    @apply inline-flex items-center justify-center rounded-xl bg-brand-600 px-6 py-3 text-base font-semibold text-white transition duration-150 ease-out hover:bg-brand-700 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-45 disabled:active:scale-100;
+}
+
+.btn-secondary {
+    @apply inline-flex items-center justify-center rounded-xl border border-line bg-elevated px-4 py-2 text-sm font-medium text-ink transition duration-150 ease-out hover:border-line-strong hover:bg-hover disabled:cursor-not-allowed disabled:opacity-45;
+}
+
+/* Con archivos cargados, la herramienta usa todo el ancho de la página y el contenedor pierde el relleno.
+   `clip` (no `hidden`) para que el pie pegajoso del móvil siga funcionando. */
+.tool-stage:has([data-tool-runner][data-workspace]) {
+    max-width: none;
+}
+[data-tool-runner][data-workspace] {
+    padding: 0;
+    overflow: clip;
+}
+
+/* Control segmentado (dos o tres opciones excluyentes). El botón activo lleva aria-pressed="true". */
+.seg {
+    @apply inline-flex shrink-0 rounded-xl border border-line bg-subtle p-1;
+}
+.seg > button {
+    @apply min-h-11 flex-1 rounded-lg px-3 text-sm font-medium whitespace-nowrap text-ink-2 transition duration-150 hover:text-ink disabled:cursor-not-allowed disabled:opacity-40 sm:min-h-9;
+}
+.seg > button[aria-pressed='true'] {
+    @apply bg-elevated text-ink ring-1 ring-line;
+}
+
+/* Campos de formulario de las opciones */
+.field {
+    @apply min-h-11 rounded-xl border border-line bg-elevated px-3 py-2 text-base font-normal text-ink transition hover:border-line-strong;
+}
+
+/* Botones de icono del visor y de las tarjetas de archivo. */
+.viewer-btn {
+    @apply flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-ink-2 transition hover:bg-hover hover:text-ink disabled:opacity-30 disabled:hover:bg-transparent;
+}
+.card-btn {
+    @apply flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-elevated/95 text-ink ring-1 ring-line transition hover:bg-hover hover:ring-line-strong disabled:opacity-30 sm:h-8 sm:w-8;
+}
+
+/* Una sola declaración de elevación en plano: borde 1px nítido (sin sombra fantasma). */
+.card {
+    @apply rounded-2xl border border-line bg-elevated;
+}
+
+/* Aceptar y rechazar deben tener la misma prominencia visual (guías del EDPB). */
+.btn-consent {
+    @apply inline-flex min-h-11 min-w-28 items-center justify-center rounded-xl border border-brand-500/60 bg-elevated px-4 py-2 text-sm font-semibold text-accent-text transition hover:border-brand-500 hover:bg-accent-soft;
+}

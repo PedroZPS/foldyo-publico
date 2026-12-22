@@ -1,0 +1,404 @@
+---
+import '../styles/global.css';
+import { HTML_LANG, LOCALE_LABEL, type Locale } from '../i18n/locales';
+import { UI } from '../i18n/ui';
+import { UI_EXTRA } from '../i18n/ui-extra';
+import { TOOL_TEXT } from '../i18n/tools';
+import { LEGAL } from '../i18n/legal';
+import { homePath, legalPath, toolPath } from '../i18n/routes';
+import { TOOLS } from '../tools/registry';
+import ToolIcon from '../components/ToolIcon.astro';
+import type { ToolId } from '../core/types';
+import { SITE } from '../site';
+
+interface Props {
+    locale: Locale;
+    title: string;
+    description: string;
+    /** Una entrada por idioma con la ruta equivalente de esta página (vacío en páginas sin equivalentes, p. ej. 404). */
+    alternates: { locale: Locale; href: string }[];
+    currentHref: string;
+    noindex?: boolean;
+    /** Herramienta que se está viendo, para resaltarla en el menú de la cabecera. */
+    currentTool?: ToolId;
+}
+
+const { locale, title, description, alternates, currentHref, noindex = false, currentTool } = Astro.props;
+const ui = UI[locale];
+const x = UI_EXTRA[locale];
+const site = Astro.site!;
+const canonical = new URL(currentHref, site).href;
+const xDefault = alternates.find((a) => a.locale === 'en');
+const ogImage = new URL('/og.png', site).href;
+
+const themeToggleLabel: Record<Locale, string> = {
+    en: 'Switch color theme',
+    es: 'Cambiar tema de color',
+    pt: 'Alternar tema de cor',
+    id: 'Ganti tema warna',
+};
+---
+
+<!doctype html>
+<html lang={HTML_LANG[locale]}>
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <script is:inline>
+            (() => {
+                try {
+                    const stored = localStorage.getItem('foldyo-theme');
+                    if (stored === 'dark' || stored === 'light') {
+                        document.documentElement.dataset.theme = stored;
+                    } else if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
+                        document.documentElement.dataset.theme = 'dark';
+                    }
+                } catch {}
+            })();
+        </script>
+        <title>{title}</title>
+        <meta name="description" content={description} />
+        {noindex && <meta name="robots" content="noindex, follow" />}
+        {!noindex && <link rel="canonical" href={canonical} />}
+        {!noindex && alternates.map((a) => <link rel="alternate" hreflang={HTML_LANG[a.locale]} href={new URL(a.href, site).href} />)}
+        {!noindex && xDefault && <link rel="alternate" hreflang="x-default" href={new URL(xDefault.href, site).href} />}
+        <link rel="icon" href="/favicon.ico" sizes="48x48" />
+        <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+        <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
+        <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+        <meta name="theme-color" content="#fafafb" media="(prefers-color-scheme: light)" />
+        <meta name="theme-color" content="#09090c" media="(prefers-color-scheme: dark)" />
+        <meta property="og:title" content={title} />
+        <meta property="og:description" content={description} />
+        <meta property="og:type" content="website" />
+        <meta property="og:url" content={canonical} />
+        <meta property="og:site_name" content="Foldyo" />
+        <meta property="og:locale" content={HTML_LANG[locale].replace('-', '_')} />
+        <meta property="og:image" content={ogImage} />
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
+        <meta name="twitter:card" content="summary_large_image" />
+        <slot name="head" />
+    </head>
+    <body class="flex min-h-screen flex-col">
+        <a
+            href="#main"
+            class="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:rounded-lg focus:bg-elevated focus:px-4 focus:py-2 focus:text-accent-text focus:ring-1 focus:ring-line"
+        >
+            {x.skipToContent}
+        </a>
+
+        <header class="sticky top-0 z-30 border-b border-line bg-surface/85 backdrop-blur-md">
+            <div class="mx-auto flex max-w-5xl items-center gap-x-1.5 px-3 py-2 sm:gap-x-3 sm:px-4">
+                <a
+                    href={homePath(locale)}
+                    class="order-1 flex min-h-11 shrink-0 items-center gap-1.5 text-base font-bold tracking-[-0.025em] text-ink sm:gap-2 sm:text-lg"
+                >
+                    <img src="/favicon.svg" alt="" width="28" height="28" class="h-7 w-7 shrink-0" />
+                    <span>Foldyo</span>
+                </a>
+
+                {/* Escritorio: las herramientas principales en línea y el resto en «Más», con icono y descripción. */}
+                <nav aria-label={x.footerTools} class="order-2 hidden flex-1 lg:block">
+                    <ul class="flex items-center justify-center gap-0.5">
+                        {TOOLS.filter((t) => !t.inMoreMenu).map((t) => (
+                            <li>
+                                <a
+                                    href={toolPath(locale, t.id)}
+                                    aria-current={t.id === currentTool ? 'page' : undefined}
+                                    class="inline-flex min-h-10 items-center rounded-lg px-3 text-sm font-medium whitespace-nowrap text-ink-2 transition hover:bg-hover hover:text-ink aria-[current=page]:bg-accent-soft aria-[current=page]:font-semibold aria-[current=page]:text-accent-text"
+                                >
+                                    {TOOL_TEXT[locale][t.id].name}
+                                </a>
+                            </li>
+                        ))}
+                        <li>
+                            <details class="relative" data-menu>
+                                <summary
+                                    data-active={TOOLS.some((t) => t.inMoreMenu && t.id === currentTool) ? 'true' : undefined}
+                                    class="flex min-h-10 cursor-pointer list-none items-center gap-1 rounded-lg px-3 text-sm font-medium whitespace-nowrap text-ink-2 transition marker:hidden hover:bg-hover hover:text-ink data-[active=true]:bg-accent-soft data-[active=true]:font-semibold data-[active=true]:text-accent-text"
+                                >
+                                    {x.moreTools}
+                                    <svg
+                                        aria-hidden="true"
+                                        width="14"
+                                        height="14"
+                                        viewBox="0 0 24 24"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        stroke-width="2.2"
+                                        stroke-linecap="round"
+                                        stroke-linejoin="round"
+                                    >
+                                        <path d="m6 9 6 6 6-6" />
+                                    </svg>
+                                </summary>
+                                <ul class="absolute left-1/2 z-40 mt-2 w-80 -translate-x-1/2 rounded-2xl border border-line bg-elevated p-1.5 shadow-xl shadow-black/10 dark:shadow-black/50">
+                                    {TOOLS.filter((t) => t.inMoreMenu).map((t) => (
+                                        <li>
+                                            <a
+                                                href={toolPath(locale, t.id)}
+                                                aria-current={t.id === currentTool ? 'page' : undefined}
+                                                class="flex items-start gap-3 rounded-xl px-3 py-2.5 text-ink transition hover:bg-hover aria-[current=page]:bg-accent-soft aria-[current=page]:text-accent-text"
+                                            >
+                                                <ToolIcon id={t.id} class="mt-0.5 h-5 w-5 shrink-0 text-accent-text" />
+                                                <span class="flex flex-col">
+                                                    <span class="text-sm font-semibold">{TOOL_TEXT[locale][t.id].name}</span>
+                                                    <span class="text-xs text-ink-2">{TOOL_TEXT[locale][t.id].short}</span>
+                                                </span>
+                                            </a>
+                                        </li>
+                                    ))}
+                                </ul>
+                            </details>
+                        </li>
+                    </ul>
+                </nav>
+
+                {/* Móvil y tableta: un botón «Herramientas» que despliega la lista. Funciona sin JavaScript. */}
+                <details class="order-2 ml-auto shrink-0 lg:hidden" data-menu>
+                    <summary class="flex min-h-11 cursor-pointer list-none items-center gap-1 rounded-xl border border-line bg-elevated px-2.5 text-xs font-medium text-ink transition marker:hidden hover:border-line-strong min-[400px]:text-sm">
+                        {x.footerTools}
+                        <svg
+                            aria-hidden="true"
+                            width="14"
+                            height="14"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2.2"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                        >
+                            <path d="m6 9 6 6 6-6" />
+                        </svg>
+                    </summary>
+                    <nav
+                        aria-label={x.footerTools}
+                        class="absolute inset-x-3 top-full z-40 mt-2 rounded-2xl border border-line bg-elevated p-1.5 shadow-xl shadow-black/10 dark:shadow-black/50"
+                    >
+                        <ul>
+                            {TOOLS.map((t) => (
+                                <li>
+                                    <a
+                                        href={toolPath(locale, t.id)}
+                                        aria-current={t.id === currentTool ? 'page' : undefined}
+                                        class="flex min-h-11 flex-col justify-center rounded-xl px-3 py-2 text-ink transition hover:bg-hover aria-[current=page]:bg-accent-soft aria-[current=page]:text-accent-text"
+                                    >
+                                        <span class="text-sm font-semibold">{TOOL_TEXT[locale][t.id].name}</span>
+                                        <span class="text-xs text-ink-2">{TOOL_TEXT[locale][t.id].short}</span>
+                                    </a>
+                                </li>
+                            ))}
+                        </ul>
+                    </nav>
+                </details>
+
+                <button
+                    type="button"
+                    data-theme-toggle
+                    aria-label={themeToggleLabel[locale]}
+                    title={themeToggleLabel[locale]}
+                    class="order-3 flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-line bg-elevated text-ink-2 transition hover:border-line-strong hover:text-ink lg:h-9 lg:w-9"
+                >
+                    <svg
+                        data-theme-icon="sun"
+                        aria-hidden="true"
+                        width="17"
+                        height="17"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.9"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                    >
+                        <circle cx="12" cy="12" r="4" />
+                        <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+                    </svg>
+                    <svg
+                        data-theme-icon="moon"
+                        aria-hidden="true"
+                        width="17"
+                        height="17"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.9"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                    >
+                        <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" />
+                    </svg>
+                </button>
+
+                {alternates.length > 0 && (
+                    /* Selector de idioma: un solo control en todos los tamaños. Funciona sin JavaScript y deja todos los enlaces en el HTML. */
+                    <details class="relative order-4 shrink-0" data-menu>
+                        <summary class="flex min-h-11 min-w-11 cursor-pointer list-none items-center justify-center gap-1 rounded-xl border border-line bg-elevated px-2 text-sm font-medium text-ink transition marker:hidden hover:border-line-strong min-[440px]:px-2.5 lg:min-h-9 lg:min-w-0">
+                            <svg
+                                aria-hidden="true"
+                                width="16"
+                                height="16"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="1.8"
+                                stroke-linecap="round"
+                                class="text-ink-2"
+                            >
+                                <circle cx="12" cy="12" r="9" />
+                                <path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18" />
+                            </svg>
+                            <span aria-hidden="true" class="hidden min-[440px]:inline">
+                                {locale.toUpperCase()}
+                            </span>
+                            <span class="sr-only">
+                                {ui.language}: {locale.toUpperCase()}, {LOCALE_LABEL[locale]}
+                            </span>
+                            <svg
+                                aria-hidden="true"
+                                width="13"
+                                height="13"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="2.2"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                class="text-ink-3"
+                            >
+                                <path d="m6 9 6 6 6-6" />
+                            </svg>
+                        </summary>
+                        <ul class="absolute right-0 z-40 mt-2 min-w-48 rounded-2xl border border-line bg-elevated p-1.5 shadow-xl shadow-black/10 dark:shadow-black/50">
+                            {alternates.map((a) => (
+                                <li>
+                                    <a
+                                        href={a.href}
+                                        hreflang={HTML_LANG[a.locale]}
+                                        lang={HTML_LANG[a.locale]}
+                                        aria-current={a.locale === locale ? 'true' : undefined}
+                                        class:list={[
+                                            'flex min-h-11 items-center justify-between gap-3 rounded-xl px-3 text-sm transition lg:min-h-9',
+                                            a.locale === locale
+                                                ? 'bg-accent-soft font-semibold text-accent-text'
+                                                : 'text-ink-2 hover:bg-hover hover:text-ink',
+                                        ]}
+                                    >
+                                        {LOCALE_LABEL[a.locale]}
+                                        {a.locale === locale && <span aria-hidden="true">✓</span>}
+                                    </a>
+                                </li>
+                            ))}
+                        </ul>
+                    </details>
+                )}
+            </div>
+        </header>
+
+        <noscript>
+            <p class="border-b border-amber-500/30 bg-amber-500/10 px-4 py-3 text-center text-sm text-amber-800 dark:text-amber-200">
+                {x.noscript}
+            </p>
+        </noscript>
+
+        <main id="main" class="mx-auto w-full max-w-5xl flex-1 px-4 py-8 sm:py-12">
+            <slot />
+        </main>
+
+        <footer class="border-t border-line py-10 text-sm text-ink-3">
+            <div class="mx-auto grid max-w-5xl gap-8 px-4 sm:grid-cols-3">
+                <div>
+                    <p class="flex items-center gap-2 font-semibold text-ink">
+                        <img src="/favicon.svg" alt="" width="20" height="20" class="h-5 w-5" />
+                        Foldyo
+                    </p>
+                    <p class="mt-2 max-w-xs leading-relaxed text-ink-2">{ui.footer}</p>
+                </div>
+                <nav aria-label={x.footerTools}>
+                    <p class="font-semibold text-ink">{x.footerTools}</p>
+                    <ul class="mt-2.5 space-y-2">
+                        {TOOLS.map((t) => (
+                            <li>
+                                <a href={toolPath(locale, t.id)} class="text-ink-2 transition hover:text-ink">
+                                    {TOOL_TEXT[locale][t.id].name}
+                                </a>
+                            </li>
+                        ))}
+                    </ul>
+                </nav>
+                <nav aria-label={x.footerLegal}>
+                    <p class="font-semibold text-ink">{x.footerLegal}</p>
+                    <ul class="mt-2.5 space-y-2">
+                        <li>
+                            <a href={legalPath(locale, 'privacy')} class="text-ink-2 transition hover:text-ink">
+                                {LEGAL[locale].privacy.name}
+                            </a>
+                        </li>
+                        <li>
+                            <a href={legalPath(locale, 'terms')} class="text-ink-2 transition hover:text-ink">
+                                {LEGAL[locale].terms.name}
+                            </a>
+                        </li>
+                        <li data-consent-only hidden>
+                            <button type="button" data-open-consent class="cursor-pointer text-ink-2 transition hover:text-ink">
+                                {x.cookieSettings}
+                            </button>
+                        </li>
+                    </ul>
+                </nav>
+            </div>
+        </footer>
+
+        <div
+            data-consent-banner
+            data-ga-id={SITE.gaId}
+            hidden
+            role="region"
+            aria-label={x.consentTitle}
+            class="fixed inset-x-0 bottom-0 z-50 p-3 sm:p-4"
+        >
+            <div class="mx-auto flex max-h-[75vh] max-w-3xl flex-col gap-3 overflow-y-auto rounded-2xl border border-line bg-elevated p-4 shadow-2xl shadow-black/15 sm:flex-row sm:items-center sm:gap-5 dark:shadow-black/60">
+                <p class="text-sm leading-relaxed text-ink-2">
+                    <strong class="block text-base font-semibold text-ink">{x.consentTitle}</strong>
+                    {x.consentBody}{' '}
+                    <a href={legalPath(locale, 'privacy')} class="whitespace-nowrap text-accent-text underline underline-offset-2">
+                        {LEGAL[locale].privacy.name}
+                    </a>
+                </p>
+                <div class="flex shrink-0 gap-2">
+                    <button type="button" data-consent-reject class="btn-consent">
+                        {x.consentReject}
+                    </button>
+                    <button type="button" data-consent-accept class="btn-consent">
+                        {x.consentAccept}
+                    </button>
+                </div>
+            </div>
+        </div>
+        <script>
+            import '../scripts/consent.ts';
+        </script>
+    </body>
+</html>
+
+<script>
+    // Cierre de menús desplegables al tocar fuera.
+    document.addEventListener('click', (e) => {
+        document.querySelectorAll('details[data-menu][open]').forEach((d) => {
+            if (!d.contains(e.target as Node)) d.removeAttribute('open');
+        });
+    });
+
+    // Selector manual de tema claro/oscuro.
+    document.querySelector('[data-theme-toggle]')?.addEventListener('click', () => {
+        const root = document.documentElement;
+        const isDark = root.dataset.theme === 'dark' || (!root.dataset.theme && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        const next = isDark ? 'light' : 'dark';
+        root.dataset.theme = next;
+        try {
+            localStorage.setItem('foldyo-theme', next);
+        } catch {}
+    });
+</script>

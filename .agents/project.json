@@ -1,0 +1,10 @@
+{
+    "network": {
+        "allowedDomains": []
+    },
+    "filesystem": {
+        "allowRead": [],
+        "allowWrite": []
+    },
+    "env_vars": []
+}

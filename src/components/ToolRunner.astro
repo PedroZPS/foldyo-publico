@@ -1,0 +1,493 @@
+---
+import type { ToolId } from '../core/types';
+import type { Locale } from '../i18n/locales';
+import { UI } from '../i18n/ui';
+import { UI_EXTRA } from '../i18n/ui-extra';
+import { TOOL_TEXT } from '../i18n/tools';
+import { TOOL_BY_ID } from '../tools/registry';
+
+interface Props {
+    locale: Locale;
+    toolId: ToolId;
+}
+const { locale, toolId } = Astro.props;
+const ui = UI[locale];
+const x = UI_EXTRA[locale];
+const tool = TOOL_BY_ID[toolId];
+const text = TOOL_TEXT[locale][toolId];
+const hasSplitOptions = tool.options?.some((o) => o.key === 'mode');
+const hasLevelOption = tool.options?.some((o) => o.key === 'level');
+const hasOcrOption = tool.options?.some((o) => o.key === 'ocrLang');
+const hasLayoutOption = tool.options?.some((o) => o.key === 'layout');
+const ocrDefault = ({ en: 'eng', es: 'spa', pt: 'por', id: 'ind' } as Record<string, string>)[locale];
+
+const config = {
+    tool: toolId,
+    accept: tool.accept,
+    multiple: tool.multiple,
+    maxFileMB: tool.limits.maxFileMB,
+    maxTotalMB: tool.limits.maxTotalMB,
+    minFiles: toolId === 'merge' ? 2 : 1,
+    showSizeComparison: !!tool.showSizeComparison,
+    ui: { ...ui, ...x },
+};
+---
+
+<div data-tool-runner data-config={JSON.stringify(config)} class="card scroll-mt-4 p-4 sm:p-6">
+    <input
+        type="file"
+        data-input
+        aria-label={tool.multiple ? ui.selectFiles : ui.selectFile}
+        class="sr-only"
+        accept={tool.accept}
+        multiple={tool.multiple}
+        tabindex="-1"
+    />
+
+    <div
+        data-drop
+        class="flex flex-col items-center gap-3 rounded-xl border border-dashed border-line-strong bg-subtle/60 px-4 py-12 text-center transition duration-150 hover:border-brand-500/60"
+    >
+        {/* Hoja con esquina doblada y signo + (evita la metáfora contradictoria de "subir a la nube") */}
+        <span class="flex h-12 w-12 items-center justify-center rounded-2xl bg-accent-soft text-accent-text">
+            <svg
+                aria-hidden="true"
+                width="26"
+                height="26"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.7"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+            >
+                <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"></path>
+                <path d="M14 3v5h5"></path>
+                <path d="M12 11v6M9 14h6"></path>
+            </svg>
+        </span>
+        <p class="mt-1 text-lg font-semibold tracking-[-0.015em] text-ink">{tool.multiple ? ui.dropTitle : ui.dropTitleOne}</p>
+        <p class="text-sm text-ink-3">{ui.dropOr}</p>
+        <button type="button" data-select class="btn-primary">
+            {tool.multiple ? ui.selectFiles : ui.selectFile}
+        </button>
+        {tool.options?.length ? <p class="mt-1 max-w-sm text-xs text-ink-3">{ui.optionsHint}</p> : null}
+    </div>
+
+    <!--
+    Área de trabajo (con archivos cargados): dos paneles de igual alto en escritorio.
+    Izquierda: barra con el nombre y acciones + lienzo con archivos o páginas (desplazable).
+    Derecha: nombre de la herramienta, opciones y, fijo abajo, resumen y botón.
+    En móvil todo va en una columna y el pie con el botón queda pegado abajo de la pantalla.
+  -->
+    <div
+        data-list-wrap
+        hidden
+        class="grid grid-cols-[minmax(0,1fr)] lg:h-[clamp(34rem,calc(100dvh-7rem),52rem)] lg:grid-cols-[minmax(0,1fr)_22rem]"
+    >
+        <section class="flex min-h-0 min-w-0 flex-col max-lg:contents">
+            <div class="flex min-h-16 flex-wrap items-center gap-x-3 gap-y-3 border-b border-line px-4 py-3 max-lg:order-1 sm:px-5">
+                <div class="min-w-40 flex-1">
+                    <p data-count class="truncate text-sm font-semibold text-ink tabular-nums"></p>
+                    <p data-subcount class="truncate text-xs text-ink-3 tabular-nums"></p>
+                </div>
+                {toolId === 'merge' && (
+                    <div data-view-switch class="seg max-sm:flex-1" role="group" aria-label={x.viewLabel}>
+                        <button type="button" data-view="files" aria-pressed="true">
+                            {x.viewFiles}
+                        </button>
+                        <button type="button" data-view="pages" aria-pressed="false">
+                            {x.viewPages}
+                        </button>
+                    </div>
+                )}
+                <button type="button" data-add data-select class="btn-secondary min-h-11 shrink-0 gap-1.5">
+                    <svg
+                        aria-hidden="true"
+                        width="16"
+                        height="16"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                    >
+                        {tool.multiple ? (
+                            <path d="M12 5v14M5 12h14"></path>
+                        ) : (
+                            <path d="M4 12a8 8 0 0 1 14-5.3L20 9M20 4v5h-5M20 12a8 8 0 0 1-14 5.3L4 15M4 20v-5h5"></path>
+                        )}
+                    </svg>
+                    {tool.multiple ? x.addShort : x.changeFile}
+                </button>
+            </div>
+            <div class="flex min-h-64 flex-1 flex-col bg-subtle p-4 max-lg:order-3 sm:p-6 lg:min-h-0 lg:overflow-y-auto">
+                <ul data-list class="flex flex-1 flex-wrap content-center justify-center gap-4"></ul>
+                <div data-pages hidden></div>
+            </div>
+        </section>
+
+        <aside class="flex min-h-0 flex-col border-line max-lg:contents lg:border-l">
+            <div class="border-b border-line px-5 py-4 max-lg:hidden">
+                <h2 class="text-base font-bold tracking-[-0.015em] text-ink">{text.name}</h2>
+                <p class="mt-1 text-sm text-ink-2">{text.short}</p>
+            </div>
+
+            <div
+                data-side-body
+                class="flex flex-col gap-5 px-4 py-5 max-lg:order-2 max-lg:border-b max-lg:border-line max-lg:empty:hidden sm:px-5 lg:min-h-0 lg:flex-1 lg:overflow-y-auto"
+            >
+                <p data-hint hidden class="flex gap-2 rounded-xl bg-accent-soft px-3 py-2.5 text-sm text-accent-text">
+                    <svg
+                        aria-hidden="true"
+                        width="18"
+                        height="18"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        class="mt-0.5 shrink-0"
+                    >
+                        <circle cx="12" cy="12" r="9"></circle>
+                        <path d="M12 11v5M12 8h.01"></path>
+                    </svg>
+                    <span data-hint-text></span>
+                </p>
+
+                <div data-board-tools hidden class="flex flex-col gap-2">
+                    <div data-rotate-all hidden class="grid gap-2">
+                        <button type="button" data-board-action="rotate-left" class="btn-secondary min-h-11 gap-2">
+                            <svg
+                                aria-hidden="true"
+                                class="shrink-0"
+                                width="18"
+                                height="18"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="2"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                            >
+                                <path d="M4 11a8 8 0 1 1 2.3 5.7"></path>
+                                <path d="M4 4v7h7"></path>
+                            </svg>
+                            {x.rotateAllLeft}
+                        </button>
+                        <button type="button" data-board-action="rotate-right" class="btn-secondary min-h-11 gap-2">
+                            <svg
+                                aria-hidden="true"
+                                class="shrink-0"
+                                width="18"
+                                height="18"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="2"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                            >
+                                <path d="M20 11a8 8 0 1 0-2.3 5.7"></path>
+                                <path d="M20 4v7h-7"></path>
+                            </svg>
+                            {x.rotateAllRight}
+                        </button>
+                    </div>
+                    <button type="button" data-board-action="reset" class="btn-secondary min-h-11 w-full gap-2">
+                        <svg
+                            aria-hidden="true"
+                            class="shrink-0"
+                            width="18"
+                            height="18"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                        >
+                            <path d="M4 12a8 8 0 1 0 2.3-5.7L4 8.6"></path>
+                            <path d="M4 4v4.6h4.6"></path>
+                        </svg>
+                        {x.resetChanges}
+                    </button>
+                </div>
+
+                {hasSplitOptions && (
+                    <div data-options class="flex flex-col gap-4">
+                        <div class="flex flex-col gap-1.5">
+                            <span class="text-sm font-medium text-ink" id={`split-mode-${toolId}`}>
+                                {ui.splitModeLabel}
+                            </span>
+                            <input type="hidden" data-option="mode" value="all" />
+                            <div class="seg w-full" role="group" aria-labelledby={`split-mode-${toolId}`} data-seg-for="mode">
+                                <button type="button" data-value="all" aria-pressed="true">
+                                    {x.splitSegAll}
+                                </button>
+                                <button type="button" data-value="ranges" aria-pressed="false">
+                                    {x.splitSegPick}
+                                </button>
+                            </div>
+                        </div>
+                        <label
+                            class="flex flex-col gap-1.5 text-sm font-medium text-ink"
+                            data-show-key="mode"
+                            data-show-equals="ranges"
+                            hidden
+                        >
+                            {ui.splitRangesLabel}
+                            <input data-option="ranges" type="text" inputmode="numeric" placeholder="1-3, 5, 8-10" class="field" />
+                            <span class="text-xs font-normal text-ink-3">{ui.splitRangesHint}</span>
+                        </label>
+                    </div>
+                )}
+
+                {hasLevelOption && (
+                    <div data-options class="flex flex-col gap-4">
+                        <label class="flex flex-col gap-1.5 text-sm font-medium text-ink">
+                            {x.levelLabel}
+                            <select data-option="level" class="field">
+                                <option value="light">{x.levelLight}</option>
+                                <option value="balanced" selected>
+                                    {x.levelBalanced}
+                                </option>
+                                <option value="strong">{x.levelStrong}</option>
+                            </select>
+                        </label>
+                        <label class="flex flex-col gap-1.5 text-sm font-medium text-ink">
+                            {x.targetLabel}
+                            <select data-option="target" class="field">
+                                <option value="0" selected>
+                                    {x.targetNone}
+                                </option>
+                                <option value="100">100 KB</option>
+                                <option value="200">200 KB</option>
+                                <option value="500">500 KB</option>
+                                <option value="1000">1 MB</option>
+                                <option value="2000">2 MB</option>
+                            </select>
+                        </label>
+                    </div>
+                )}
+
+                {hasOcrOption && (
+                    <div data-options class="flex flex-col gap-4">
+                        <label class="flex flex-col gap-1.5 text-sm font-medium text-ink">
+                            {x.ocrLangLabel}
+                            <select data-option="ocrLang" class="field">
+                                <option value="spa" selected={ocrDefault === 'spa'}>
+                                    Español
+                                </option>
+                                <option value="eng" selected={ocrDefault === 'eng'}>
+                                    English
+                                </option>
+                                <option value="por" selected={ocrDefault === 'por'}>
+                                    Português
+                                </option>
+                                <option value="ind" selected={ocrDefault === 'ind'}>
+                                    Bahasa Indonesia
+                                </option>
+                            </select>
+                            <span class="text-xs font-normal text-ink-3">{x.ocrLangHint}</span>
+                        </label>
+                        {hasLayoutOption && (
+                            <label class="flex flex-col gap-1.5 text-sm font-medium text-ink">
+                                {x.layoutLabel}
+                                <select data-option="layout" class="field">
+                                    <option value="flow" selected>
+                                        {x.layoutFlow}
+                                    </option>
+                                    <option value="exact">{x.layoutExact}</option>
+                                </select>
+                                <span class="text-xs font-normal text-ink-3">{x.layoutHint}</span>
+                            </label>
+                        )}
+                    </div>
+                )}
+            </div>
+
+            <div
+                data-footer
+                class="flex flex-col gap-3 border-t border-line bg-elevated px-4 py-4 max-lg:sticky max-lg:bottom-0 max-lg:z-10 max-lg:order-4 max-lg:bg-elevated/95 max-lg:backdrop-blur sm:px-5"
+            >
+                <p data-summary hidden class="text-center text-sm font-medium text-ink-2 tabular-nums" aria-live="polite"></p>
+                <div data-progress-wrap hidden role="status" aria-live="polite">
+                    <p data-progress-label class="mb-2 text-center text-sm font-medium text-ink tabular-nums"></p>
+                    <div class="h-2 w-full overflow-hidden rounded-full bg-subtle">
+                        <div data-progress-bar class="h-full w-[4%] rounded-full bg-brand-600 transition-all duration-200"></div>
+                    </div>
+                </div>
+                <button type="button" data-run class="btn-primary w-full gap-2 text-base" disabled>
+                    {text.cta}
+                    <svg
+                        aria-hidden="true"
+                        width="18"
+                        height="18"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2.2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                    >
+                        <path d="M5 12h14M13 6l6 6-6 6"></path>
+                    </svg>
+                </button>
+            </div>
+        </aside>
+    </div>
+
+    <div
+        data-result
+        hidden
+        class="flex min-h-72 flex-col items-center justify-center gap-5 py-6 text-center"
+        role="status"
+        aria-live="polite"
+    >
+        <span class="flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-500/12 text-emerald-600 dark:text-emerald-400">
+            <svg
+                aria-hidden="true"
+                width="30"
+                height="30"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+            >
+                <path d="m5 13 4 4L19 7"></path>
+            </svg>
+        </span>
+        <p class="text-lg font-semibold text-ink">{ui.done}</p>
+        <p data-size-delta hidden class="text-base font-medium text-emerald-700 tabular-nums dark:text-emerald-300"></p>
+        <p
+            data-notice
+            hidden
+            class="max-w-md rounded-xl border border-amber-500/25 bg-amber-500/10 px-4 py-3 text-sm text-amber-900 dark:text-amber-200"
+        ></p>
+        <div data-result-links class="flex w-full max-w-md flex-col items-stretch"></div>
+        <button type="button" data-reset class="btn-secondary min-h-11 px-5">
+            {ui.startOver}
+        </button>
+    </div>
+
+    <dialog
+        data-viewer
+        aria-labelledby={`viewer-title-${toolId}`}
+        class="m-auto h-[min(92dvh,60rem)] w-[min(60rem,calc(100vw-1rem))] max-w-none flex-col overflow-hidden rounded-2xl border border-line bg-elevated p-0 text-ink shadow-2xl open:flex backdrop:bg-black/65"
+    >
+        <div class="flex items-center gap-2 border-b border-line px-3 py-2">
+            <p id={`viewer-title-${toolId}`} data-viewer-title class="min-w-0 flex-1 truncate text-sm font-semibold text-ink"></p>
+            <button type="button" data-viewer-close class="viewer-btn" aria-label={x.close} title={x.close}>
+                <svg
+                    aria-hidden="true"
+                    width="20"
+                    height="20"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                >
+                    <path d="M6 6l12 12M18 6 6 18"></path>
+                </svg>
+            </button>
+        </div>
+        <div data-viewer-stage class="flex min-h-0 flex-1 overflow-auto bg-subtle p-4"></div>
+        <div class="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 border-t border-line px-3 py-2">
+            <div data-viewer-nav class="flex items-center gap-1">
+                <button type="button" data-viewer-prev class="viewer-btn" aria-label={x.prevPage} title={x.prevPage}>
+                    <svg
+                        aria-hidden="true"
+                        width="20"
+                        height="20"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                    >
+                        <path d="m15 6-6 6 6 6"></path>
+                    </svg>
+                </button>
+                <span data-viewer-page class="min-w-28 text-center text-sm text-ink-2 tabular-nums" aria-live="polite"></span>
+                <button type="button" data-viewer-next class="viewer-btn" aria-label={x.nextPage} title={x.nextPage}>
+                    <svg
+                        aria-hidden="true"
+                        width="20"
+                        height="20"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                    >
+                        <path d="m9 6 6 6-6 6"></path>
+                    </svg>
+                </button>
+            </div>
+            <div class="flex items-center gap-1">
+                <button type="button" data-viewer-zoom-out class="viewer-btn" aria-label={x.zoomOut} title={x.zoomOut}>
+                    <svg
+                        aria-hidden="true"
+                        width="20"
+                        height="20"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                    >
+                        <path d="M6 12h12"></path>
+                    </svg>
+                </button>
+                <span data-viewer-zoom class="min-w-14 text-center text-sm text-ink-2 tabular-nums"></span>
+                <button type="button" data-viewer-zoom-in class="viewer-btn" aria-label={x.zoomIn} title={x.zoomIn}>
+                    <svg
+                        aria-hidden="true"
+                        width="20"
+                        height="20"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                    >
+                        <path d="M6 12h12M12 6v12"></path>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </dialog>
+
+    <p
+        data-error
+        hidden
+        role="alert"
+        class="m-4 rounded-xl border border-red-500/25 bg-red-500/10 px-4 py-3 text-sm font-medium text-red-700 dark:text-red-300"
+    ></p>
+</div>
+
+<style is:global>
+    [data-drop][data-over='true'] {
+        border-color: var(--color-brand-500);
+        background-color: color-mix(in srgb, var(--color-brand-500) 10%, transparent);
+    }
+    .file-card[data-drag-over='true'],
+    .page-cell[data-drag-over='true'] {
+        outline: 2px dashed var(--color-brand-500);
+        outline-offset: 2px;
+    }
+    .file-card[data-dragging='true'],
+    .page-cell[data-dragging='true'] {
+        opacity: 0.4;
+    }
+</style>
+
+<script>
+    import '../scripts/tool-runner.ts';
+</script>

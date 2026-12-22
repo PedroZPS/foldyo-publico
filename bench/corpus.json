@@ -1,0 +1,47 @@
+{
+    "_nota": "Los PDF no se versionan (revision/ está en .gitignore). 'dir' es relativo a revision/. 'caso' agrupa para el informe. Solo se usan archivos públicos o de dominio público; los que llevan datos de terceros se marcan 'privado' y nunca se suben a servicios ajenos.",
+    "archivos": [
+        { "dir": "corpus", "file": "boe-constitucion-es.pdf", "caso": "texto", "fuente": "BOE (público)" },
+        { "dir": "corpus", "file": "contrato-pt.pdf", "caso": "texto", "fuente": "público" },
+        { "dir": "corpus", "file": "rfc-es.pdf", "caso": "texto", "fuente": "RFC (público)" },
+        { "dir": "corpus", "file": "irs-1040-instr.pdf", "caso": "formulario", "fuente": "IRS (público)" },
+        { "dir": "corpus", "file": "irs-w4.pdf", "caso": "formulario", "fuente": "IRS (público)" },
+        { "dir": "corpus", "file": "nist-sp.pdf", "caso": "documento con figuras", "fuente": "NIST (público)" },
+        { "dir": "corpus", "file": "pdfjs-TAMReview.pdf", "caso": "documento con figuras", "fuente": "pdf.js tests (público)" },
+        { "dir": "corpus", "file": "pdfjs-tracemonkey.pdf", "caso": "documento con figuras", "fuente": "pdf.js tests (público)" },
+        { "dir": "corpus", "file": "presentacion-umd.pdf", "caso": "presentación", "fuente": "público" },
+        { "dir": "corpus", "file": "presentacion-diapositivas.pdf", "caso": "presentación", "fuente": "público" },
+        { "dir": "corpus", "file": "carta-ftc.pdf", "caso": "privado-carta", "fuente": "datos de terceros: no subir" },
+        { "dir": "corpus", "file": "factura-aws.pdf", "caso": "privado-factura", "fuente": "datos de terceros: no subir" },
+        {
+            "dir": "corpus-web",
+            "file": "libro-texto-escaneo-jpeg.pdf",
+            "caso": "escaneo JPEG",
+            "fuente": "archive.org, americasforeignp00howl (dominio público); ver bench/fetch-corpus.sh"
+        },
+        {
+            "dir": "corpus-web",
+            "file": "libro-escaneo-jpeg.pdf",
+            "caso": "escaneo JPEG",
+            "fuente": "archive.org, fromhillsofshawf00banc (dominio público); ver bench/fetch-corpus.sh"
+        },
+        {
+            "dir": "corpus-web",
+            "file": "libro-escaneo-jpx.pdf",
+            "caso": "escaneo JPEG2000 a página completa",
+            "fuente": "archive.org, americasforeignp00howl, páginas JP2 originales en un PDF (dominio público); ver bench/fetch-corpus.sh"
+        },
+        {
+            "dir": "corpus-web",
+            "file": "americasforeignp00howl.pdf",
+            "caso": "escaneo JPEG2000+JBIG2",
+            "fuente": "archive.org (dominio público)"
+        },
+        {
+            "dir": "corpus-web",
+            "file": "fromhillsofshawf00banc.pdf",
+            "caso": "escaneo JPEG2000+JBIG2",
+            "fuente": "archive.org (dominio público)"
+        }
+    ]
+}

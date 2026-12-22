@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Puerta 3 (verify) para foldyo: tests unitarios con node --test.
+set -euo pipefail
+WORKTREE_DIR="$1"
+cd "$WORKTREE_DIR"
+
+OUT_LOG="$(mktemp)"
+trap 'rm -f "$OUT_LOG"' EXIT
+
+if ! pnpm test >"$OUT_LOG" 2>&1; then
+  cat "$OUT_LOG" >&2
+  echo '{"ok":false,"check":"pnpm test"}'
+  exit 1
+fi
+
+echo '{"ok":true,"check":"pnpm test"}'

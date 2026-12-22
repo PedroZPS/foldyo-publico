@@ -1,0 +1,16 @@
+node_modules/
+dist/
+.astro/
+.env
+.DS_Store
+dist-test/
+dist-test2/
+dist-test3/
+public/ocr/
+public/pdfjs/
+revision/
+public/third-party-notices.txt
+
+# Orquestador
+.agents/run/
+.pnpm-store/

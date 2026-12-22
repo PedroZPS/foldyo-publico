@@ -1,0 +1,52 @@
+{
+    "name": "foldyo",
+    "type": "module",
+    "version": "0.1.0",
+    "private": true,
+    "scripts": {
+        "dev": "astro dev",
+        "build": "astro build",
+        "preview": "astro preview",
+        "test": "node --test tests/*.test.mts",
+        "check": "node scripts/check-site.mjs",
+        "check:mobile": "node scripts/check-mobile.mjs",
+        "check:firefox": "node scripts/check-firefox.mjs",
+        "og": "node scripts/make-og.mjs",
+        "icons": "node scripts/make-icons.mjs",
+        "prebuild": "node scripts/copy-ocr-assets.mjs && node scripts/third-party-notices.mjs",
+        "predev": "node scripts/copy-ocr-assets.mjs && node scripts/third-party-notices.mjs",
+        "bench": "node bench/run.mts",
+        "bench:check": "node bench/run.mts --check",
+        "format": "prettier --write .",
+        "format:check": "prettier --check .",
+        "typecheck": "astro check",
+        "check:tools": "node scripts/check-tools.mjs"
+    },
+    "dependencies": {
+        "@astrojs/sitemap": "^3.7.4",
+        "@fontsource-variable/plus-jakarta-sans": "^5.3.0",
+        "@jsquash/jpeg": "^1.6.0",
+        "@tailwindcss/vite": "^4.3.3",
+        "@tesseract.js-data/eng": "^1.0.0",
+        "@tesseract.js-data/ind": "^1.0.0",
+        "@tesseract.js-data/por": "^1.0.0",
+        "@tesseract.js-data/spa": "^1.0.0",
+        "astro": "^7.3.8",
+        "docx": "^9.9.0",
+        "fflate": "^0.8.2",
+        "pdf-lib": "^1.17.1",
+        "pdfjs-dist": "^6.4.299",
+        "tailwindcss": "^4.3.3",
+        "tesseract.js": "^7.0.0",
+        "tesseract.js-core": "^7.0.0"
+    },
+    "devDependencies": {
+        "@astrojs/check": "^0.9.10",
+        "@napi-rs/canvas": "^1.0.10",
+        "prettier": "^3.9.10",
+        "prettier-plugin-astro": "^1.1.1",
+        "sharp": "^0.35.5",
+        "typescript": "^6.0.3"
+    },
+    "packageManager": "pnpm@11.10.0"
+}

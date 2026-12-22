@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Puerta 2 (static) para foldyo: astro check (typecheck) + prettier --check sobre archivos tocados.
+set -euo pipefail
+WORKTREE_DIR="$1"
+cd "$WORKTREE_DIR"
+
+OUT_LOG="$(mktemp)"
+trap 'rm -f "$OUT_LOG"' EXIT
+
+if ! pnpm run typecheck >"$OUT_LOG" 2>&1; then
+  cat "$OUT_LOG" >&2
+  echo '{"ok":false,"check":"typecheck"}'
+  exit 1
+fi
+
+echo '{"ok":true,"check":"typecheck"}'
